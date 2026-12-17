@@ -1,54 +1,54 @@
 {
-  "asOf": "2026-12-15",
+  "asOf": "2026-12-16",
   "source": "stockanalysis.com (endeks fonları, hisse listeleri) · FRED (VIX)",
   "indices": [
     {
       "name": "S&P 500 (SPY)",
       "level": null,
-      "chg": -0.0127037838922901
+      "chg": 0.011008321594028203
     },
     {
       "name": "Nasdaq-100 (QQQ)",
       "level": null,
-      "chg": -0.008341247230136073
+      "chg": 0.019807511212551754
     }
   ],
   "vix": {
-    "value": 24.61,
-    "prev": 23.25
+    "value": 25.4,
+    "prev": 24.61
   },
   "breadth": [
     {
       "name": "S&P 500",
-      "up": 77,
-      "down": 426,
-      "unchanged": 0
+      "up": 303,
+      "down": 198,
+      "unchanged": 2
     },
     {
       "name": "Nasdaq-100",
-      "up": 30,
-      "down": 71,
-      "unchanged": 0
+      "up": 65,
+      "down": 34,
+      "unchanged": 2
     }
   ],
   "breadthBy": {
     "1W": {
-      "from": "2026-12-07",
+      "from": "2026-12-08",
       "items": [
         {
           "name": "S&P 500",
-          "up": 57,
-          "down": 446,
+          "up": 85,
+          "down": 418,
           "unchanged": 0
         },
         {
           "name": "Nasdaq-100",
-          "up": 25,
-          "down": 76,
+          "up": 32,
+          "down": 69,
           "unchanged": 0
         }
       ]
     }
   },
-  "historyDays": 7
+  "historyDays": 8
 }
