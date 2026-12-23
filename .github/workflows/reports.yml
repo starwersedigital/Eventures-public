@@ -1,0 +1,49 @@
+name: Şikayet özeti
+
+# Her sabah son 24 saatteki şikayetleri sayar; yeni şikayet varsa bir issue açar (GitHub sahibine e-posta gönderir).
+# Yalnızca sayılar okunur (social_report_digest); kim, hangi içerik, neden bilgisi buraya gelmez, çünkü depo herkese açık.
+# İnceleme Supabase → Table Editor → social_reports tablosunda yapılır.
+on:
+  schedule:
+    - cron: '0 4 * * *' # 07:00 Türkiye
+  workflow_dispatch: {}
+
+permissions:
+  issues: write
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Şikayetleri say
+        id: count
+        env:
+          URL: https://mcohtbpdzocnvqaqnjod.supabase.co
+          # uygulamada da bulunan herkese açık (yayımlanabilir) anahtar; yalnızca sayıları okuyabilir
+          KEY: sb_publishable_yztpFepJwBoe3kjtRhpoNw_J54x3gg7
+        run: |
+          r=$(curl -sf -X POST "$URL/rest/v1/rpc/social_report_digest" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{"p_hours":24}')
+          echo "Yanıt: $r"
+          echo "new=$(echo "$r" | jq '.[0].new_reports')" >> "$GITHUB_OUTPUT"
+          echo "open=$(echo "$r" | jq '.[0].open_reports')" >> "$GITHUB_OUTPUT"
+          echo "hp=$(echo "$r" | jq '.[0].hidden_posts')" >> "$GITHUB_OUTPUT"
+          echo "hc=$(echo "$r" | jq '.[0].hidden_comments')" >> "$GITHUB_OUTPUT"
+      - name: Yeni şikayet varsa issue aç
+        if: steps.count.outputs.new != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW: ${{ steps.count.outputs.new }}
+          OPEN: ${{ steps.count.outputs.open }}
+          HP: ${{ steps.count.outputs.hp }}
+          HC: ${{ steps.count.outputs.hc }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Eventures: $NEW yeni şikayet ($(date -u +%d.%m.%Y))" \
+            --body "Son 24 saatte **$NEW** yeni şikayet var. İncelenmemiş toplam: **$OPEN**.
+          Şu an gizli içerik: $HP paylaşım, $HC yorum (10 farklı kişi şikayet edince otomatik gizlenir).
+
+          İncele: https://supabase.com/dashboard/project/mcohtbpdzocnvqaqnjod/editor → \`social_reports\`
+          İncelediğin satırda \`resolved\` sütununu \`true\` yap; uygunsuz içeriği \`social_posts\` / \`social_comments\` tablosundan sil ya da \`hidden = true\` bırak.
+
+          Söz: şikayetler 24 saat içinde incelenir. İnceleyince bu issue'yu kapat."
