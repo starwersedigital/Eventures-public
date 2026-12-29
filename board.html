@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Eventures · Canlı yarışma</title>
+<style>
+:root{--bg:#0D131E;--card:#151D2B;--ink:#E6EAF0;--muted:#93A0B4;--line:#263145;--up:#3ECF8E;--down:#FF7A70;--acc:#F2B84B}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;padding:2.2vh 2.5vw;gap:2vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:3vw;flex-wrap:wrap}
+.k{color:var(--muted);font-size:clamp(13px,1.5vw,22px)}
+.code{font-size:clamp(34px,5vw,84px);font-weight:800;letter-spacing:.12em;line-height:1.05;font-variant-numeric:tabular-nums}
+.time{text-align:right}.time b{display:block;font-size:clamp(34px,5vw,84px);line-height:1.05;font-variant-numeric:tabular-nums}
+main{flex:1;min-height:0;display:flex;gap:2vw}
+#list{flex:1;position:relative;overflow:auto}
+.r{display:flex;align-items:center;gap:1.4vw;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1vh 1.4vw;margin-bottom:1vh;font-size:clamp(17px,2.2vw,36px);will-change:transform}
+.r:first-child{border-color:var(--acc)}
+.p{width:2.2em;text-align:center;font-weight:700}.a{width:1.7em;height:1.7em;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.8em;font-weight:700;flex:none}
+.n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.m{font-size:.65em;font-weight:700;min-width:2.4em;text-align:right}
+.e{color:var(--muted);font-size:.7em;font-variant-numeric:tabular-nums}.g{font-weight:800;font-variant-numeric:tabular-nums;min-width:4.6em;text-align:right}
+.up{color:var(--up)}.down{color:var(--down)}
+aside{width:24vw;min-width:200px}aside h2{margin:0 0 1vh;font-size:clamp(15px,1.7vw,26px)}
+.s{display:flex;justify-content:space-between;gap:10px;padding:1vh 0;border-bottom:1px solid var(--line);font-size:clamp(14px,1.5vw,24px)}
+#lobby{display:flex;flex-wrap:wrap;gap:1vw;align-content:flex-start;flex:1}
+.c{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:.4em 1em;font-size:clamp(18px,2.4vw,40px);font-weight:600}
+footer{color:var(--muted);font-size:clamp(11px,1vw,16px)}[hidden]{display:none!important}
+@media(max-width:760px){main{flex-direction:column}aside{width:auto}.e{display:none}}
+@media(prefers-reduced-motion:reduce){.r{transition:none!important}}
+</style></head><body>
+<header><div><div class="k" id="how"></div><div class="code" id="code"></div></div><div class="time"><span class="k" id="tk"></span><b id="time"></b></div></header>
+<main><div id="lobby" hidden></div><div id="list"></div><aside id="side" hidden><h2 id="ph"></h2><div id="pop"></div></aside></main>
+<footer id="foot"></footer>
+<script>
+var URL_="https://mcohtbpdzocnvqaqnjod.supabase.co",KEY="sb_publishable_yztpFepJwBoe3kjtRhpoNw_J54x3gg7";
+var tr=/^tr/i.test(navigator.language||'')||/Istanbul/.test(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
+function L(a,b){return tr?a:b}
+document.documentElement.lang=tr?'tr':'en';
+var h=location.hash.slice(1).split('-'),code=h[0]||'',view=h[1]||'',st=null,off=0,prev=[],moved={};
+function $(i){return document.getElementById(i)}
+function el(cls,t){var d=document.createElement('div');d.className=cls;if(t!=null)d.textContent=t;return d}
+function pct(v){var s=(Math.abs(v)*100).toFixed(2);var g=v>0?'+':v<0?'-':'';return tr?g+'%'+s.replace('.',','):g+s+'%'}
+function usd(v){return '$'+Math.round(v).toString().replace(/\B(?=(\d{3})+$)/g,tr?'.':',')}
+function sym(s){if(/\.IS$/.test(s))return s.slice(0,-3);var m=/^([A-Z]{1,6})(\d\d)(\d\d)(\d\d)([CP])(\d{8})$/.exec(s);return m?m[1]+' '+Number(m[6])/1000+(m[5]==='C'?' Call':' Put')+' '+(tr?m[4]+'.'+m[3]:m[3]+'/'+m[4]):s}
+function two(n){return String(n).padStart(2,'0')}
+function left(ms){var s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),H=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);if(d)return d+L(' gün ','d ')+H+L(' sa','h');return H?H+':'+two(m)+':'+two(s%60):m+':'+two(s%60)}
+function clock(){if(!st)return;var len=st.mins===60?L('1 saat','1 hour'):st.mins===1440?L('1 gün','1 day'):L('1 hafta','1 week');
+ if(st.started==null){$('tk').textContent=L('Süre','Length');$('time').textContent=len}
+ else if(st.over){$('tk').textContent='';$('time').textContent=st.final?L('Bitti','Finished'):L('Kesinleşiyor…','Settling…')}
+ else{$('tk').textContent=L('Kalan süre','Time left');$('time').textContent=left(st.ends-(Date.now()+off))}}
+function draw(){
+ $('how').textContent=st.over?L('Son sıralama','Final standings'):L('Eventures → Akış → Canlı yarışma → oda kodu','Eventures → Feed → Live contest → room code');$('code').textContent=code;
+ var lobby=st.started==null;$('lobby').hidden=!lobby;$('list').hidden=lobby;
+ $('foot').textContent=L('Gerçek fiyatlar, oyun parası. Yatırım tavsiyesi değildir.','Real prices, game money. Not investment advice.');
+ if(lobby){$('lobby').replaceChildren.apply($('lobby'),st.players.map(function(p){return el('c',p.nick)}));$('side').hidden=true;return}
+ var order=st.players.map(function(p){return p.no});
+ if(prev.length&&order.join()!==prev.join()){moved={};order.forEach(function(n,i){var w=prev.indexOf(n);if(w>=0&&w!==i)moved[n]=w-i})}prev=order;
+ var list=$('list'),old={};Array.prototype.forEach.call(list.children,function(r){old[r.dataset.no]=r.getBoundingClientRect().top});
+ var rows=st.players.map(function(p,i){var g=p.eq/100000-1,r=el('r');r.dataset.no=p.no;
+  r.append(el('p',['🥇','🥈','🥉'][i]||i+1+'.'));var a=el('a',(p.nick[0]||'?').toUpperCase());a.style.background=/^#[0-9a-f]{3,8}$/i.test(p.color)?p.color:'#33415C';r.append(a,el('n',p.nick));
+  var mv=st.over?0:moved[p.no]||0;r.append(el('m '+(mv>0?'up':'down'),mv?(mv>0?'▲':'▼')+Math.abs(mv):''),el('e',usd(p.eq)),el('g '+(g>0?'up':g<0?'down':''),pct(g)));return r});
+ list.replaceChildren.apply(list,rows);
+ rows.forEach(function(r){var o=old[r.dataset.no];if(o==null)return;var d=o-r.getBoundingClientRect().top;if(!d)return;r.style.transform='translateY('+d+'px)';r.getBoundingClientRect();r.style.transition='transform .7s ease';r.style.transform=''});
+ $('side').hidden=!st.popular.length;$('ph').textContent=L('En çok tutulanlar','Most held');
+ $('pop').replaceChildren.apply($('pop'),st.popular.map(function(x){var s=el('s');s.append(el('',sym(x.s)),el('k',x.n+L(' kişi','')));return s}))}
+function load(){var t0=Date.now(),wait=4000;
+ fetch(URL_+'/rest/v1/rpc/trade_board',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_view:view})})
+ .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(/no room/.test(t)?'gone':'net')});return r.json()})
+ .then(function(x){st=x;off=x.now+(Date.now()-t0)/2-Date.now();draw();clock();if(x.final)wait=0;else if(x.started!=null&&!x.over&&x.mins!==60&&x.ends-x.now>120000)wait=10000})
+ .catch(function(e){if(e.message==='gone'){st=null;$('list').replaceChildren(el('r',L('Bu oda yok ya da silindi. Bağlantıyı uygulamadan yeniden gönder.','This room does not exist or was deleted. Send the link from the app again.')));wait=0}
+  else $('foot').textContent=L('Bağlantı yok, yeniden deneniyor…','No connection, retrying…')})
+ .finally(function(){if(wait)setTimeout(load,wait)})}
+addEventListener('hashchange',function(){location.reload()});
+setInterval(clock,500);load();
+if(navigator.wakeLock){var lock=function(){navigator.wakeLock.request('screen').catch(function(){})};lock();document.addEventListener('visibilitychange',function(){if(!document.hidden)lock()})}
+</script></body></html>
